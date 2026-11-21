@@ -90,7 +90,7 @@ export default function Transactions({ type }) {
             </Field>
           </div>
           <Field label={qtyLabel}>
-            <input type="number" min="1" required value={form.quantity} onChange={(e) => setForm({ ...form, quantity: e.target.value })} className={inputClass} />
+            <input type="number" min={type === 'opname' ? '0' : '1'} required value={form.quantity} onChange={(e) => setForm({ ...form, quantity: e.target.value })} className={inputClass} />
           </Field>
           <Field label="Tanggal">
             <input type="date" required value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} className={inputClass} />

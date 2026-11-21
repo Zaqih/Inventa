@@ -29,4 +29,12 @@ describe('validateTransaction', () => {
   it('does not apply stock limit to incoming goods', () => {
     expect(validateTransaction({ type: 'in', quantity: 100, selected: item })).toBeNull()
   })
+
+  it('allows opname to set stock to zero', () => {
+    expect(validateTransaction({ type: 'opname', quantity: 0, selected: item })).toBeNull()
+  })
+
+  it('rejects negative opname quantity', () => {
+    expect(validateTransaction({ type: 'opname', quantity: -1, selected: item })).toBe('Jumlah harus bilangan bulat minimal 0.')
+  })
 })

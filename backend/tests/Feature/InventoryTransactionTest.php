@@ -113,6 +113,23 @@ class InventoryTransactionTest extends TestCase
         $this->assertSame(5, $item->fresh()->stock_current);
     }
 
+    public function test_opname_can_set_stock_to_zero(): void
+    {
+        $user = User::factory()->create(['role' => 'admin_gudang']);
+        $item = $this->item(7);
+
+        $this->actingAs($user)
+            ->postJson('/api/transactions', [
+                'item_id' => $item->id,
+                'type' => 'opname',
+                'quantity' => 0,
+                'date' => '2026-01-01',
+            ])
+            ->assertCreated();
+
+        $this->assertSame(0, $item->fresh()->stock_current);
+    }
+
     public function test_guest_cannot_create_transaction(): void
     {
         $item = $this->item(5);

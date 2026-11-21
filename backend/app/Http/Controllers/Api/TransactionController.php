@@ -30,7 +30,7 @@ class TransactionController extends Controller
         $data = $request->validate([
             'item_id' => ['required', 'exists:items,id'],
             'type' => ['required', 'in:in,out,opname'],
-            'quantity' => ['required', 'integer', 'min:1'],
+            'quantity' => ['required', 'integer', $request->type === 'opname' ? 'min:0' : 'min:1'],
             'date' => ['required', 'date'],
             'notes' => ['nullable', 'string', 'max:255'],
         ]);
