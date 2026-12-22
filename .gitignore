@@ -1,3 +1,6 @@
 .agents/
 .superpowers/
 graphify-out/
+deploy/.staging/
+*.zip
+*.docx

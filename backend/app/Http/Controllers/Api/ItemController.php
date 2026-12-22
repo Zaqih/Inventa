@@ -27,7 +27,7 @@ class ItemController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:150'],
-            'sku' => ['required', 'string', 'max:50', 'unique:items,sku'],
+            'sku' => ['nullable', 'string', 'max:50', 'unique:items,sku'],
             'unit' => ['required', 'string', 'max:20'],
             'category_id' => ['nullable', 'exists:categories,id'],
             'supplier_id' => ['nullable', 'exists:suppliers,id'],

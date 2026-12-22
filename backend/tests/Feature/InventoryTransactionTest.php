@@ -182,4 +182,109 @@ class InventoryTransactionTest extends TestCase
             'password' => 'salah',
         ])->assertStatus(422);
     }
+
+    public function test_staf_pembelian_cannot_create_stock_out_or_opname(): void
+    {
+        $user = User::factory()->create(['role' => 'staf_pembelian']);
+        $item = $this->item(10);
+
+        $this->actingAs($user)
+            ->postJson('/api/transactions', [
+                'item_id' => $item->id,
+                'type' => 'out',
+                'quantity' => 2,
+                'date' => '2026-01-01',
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($user)
+            ->postJson('/api/transactions', [
+                'item_id' => $item->id,
+                'type' => 'opname',
+                'quantity' => 8,
+                'date' => '2026-01-01',
+            ])
+            ->assertForbidden();
+    }
+
+    public function test_staf_pembelian_can_create_stock_in_with_reference_no(): void
+    {
+        $user = User::factory()->create(['role' => 'staf_pembelian']);
+        $item = $this->item(10);
+
+        $this->actingAs($user)
+            ->postJson('/api/transactions', [
+                'item_id' => $item->id,
+                'type' => 'in',
+                'reference_no' => 'PO-2026-001',
+                'quantity' => 5,
+                'date' => '2026-01-01',
+            ])
+            ->assertCreated()
+            ->assertJsonPath('reference_no', 'PO-2026-001');
+
+        $this->assertSame(15, $item->fresh()->stock_current);
+    }
+
+    public function test_manajer_cannot_create_transactions(): void
+    {
+        $user = User::factory()->create(['role' => 'manajer']);
+        $item = $this->item(10);
+
+        $this->actingAs($user)
+            ->postJson('/api/transactions', [
+                'item_id' => $item->id,
+                'type' => 'in',
+                'quantity' => 5,
+                'date' => '2026-01-01',
+            ])
+            ->assertForbidden();
+    }
+
+    public function test_reference_no_is_auto_generated_sequentially_when_empty(): void
+    {
+        $user = User::factory()->create(['role' => 'admin_gudang']);
+        $item = $this->item(20);
+
+        $this->actingAs($user)
+            ->postJson('/api/transactions', [
+                'item_id' => $item->id,
+                'type' => 'in',
+                'quantity' => 5,
+                'date' => '2026-12-08',
+            ])
+            ->assertCreated()
+            ->assertJsonPath('reference_no', 'IN-20261208-0001');
+
+        $this->actingAs($user)
+            ->postJson('/api/transactions', [
+                'item_id' => $item->id,
+                'type' => 'in',
+                'reference_no' => '',
+                'quantity' => 3,
+                'date' => '2026-12-08',
+            ])
+            ->assertCreated()
+            ->assertJsonPath('reference_no', 'IN-20261208-0002');
+
+        $this->actingAs($user)
+            ->postJson('/api/transactions', [
+                'item_id' => $item->id,
+                'type' => 'out',
+                'quantity' => 2,
+                'date' => '2026-12-08',
+            ])
+            ->assertCreated()
+            ->assertJsonPath('reference_no', 'OUT-20261208-0001');
+
+        $this->actingAs($user)
+            ->postJson('/api/transactions', [
+                'item_id' => $item->id,
+                'type' => 'opname',
+                'quantity' => 25,
+                'date' => '2026-12-08',
+            ])
+            ->assertCreated()
+            ->assertJsonPath('reference_no', 'OPN-20261208-0001');
+    }
 }

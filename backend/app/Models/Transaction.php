@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class Transaction extends Model
 {
     protected $fillable = [
-        'item_id', 'user_id', 'type', 'quantity', 'stock_before', 'stock_after', 'date', 'notes',
+        'item_id', 'user_id', 'type', 'reference_no', 'quantity', 'stock_before', 'stock_after', 'date', 'notes',
     ];
 
     protected $casts = [

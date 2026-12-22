@@ -1,7 +1,9 @@
 import axios from 'axios'
 
+const basePath = (typeof window !== 'undefined' && window.__BASE_PATH__ ? window.__BASE_PATH__ : '').replace(/\/$/, '')
+
 const api = axios.create({
-  baseURL: '/api',
+  baseURL: `${basePath}/api`,
   headers: { Accept: 'application/json' },
 })
 
@@ -17,7 +19,7 @@ api.interceptors.response.use(
     if (error.response?.status === 401 && localStorage.getItem('token')) {
       localStorage.removeItem('token')
       localStorage.removeItem('user')
-      window.location.href = '/login'
+      window.location.href = `${basePath}/login`
     }
     return Promise.reject(error)
   },

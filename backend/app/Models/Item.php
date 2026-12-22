@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 
 class Item extends Model
 {
@@ -14,6 +15,15 @@ class Item extends Model
         'stock_current' => 'integer',
         'stock_min' => 'integer',
     ];
+
+    protected static function booted()
+    {
+        static::creating(function ($item) {
+            if (empty($item->sku)) {
+                $item->sku = 'BRG-' . strtoupper(Str::random(6));
+            }
+        });
+    }
 
     public function category()
     {

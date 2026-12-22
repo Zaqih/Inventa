@@ -17,7 +17,7 @@ export default function Transactions({ type }) {
   const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [form, setForm] = useState({ item_id: '', quantity: 1, date: new Date().toISOString().slice(0, 10), notes: '' })
+  const [form, setForm] = useState({ item_id: '', reference_no: '', quantity: 1, date: new Date().toISOString().slice(0, 10), notes: '' })
   const [formError, setFormError] = useState('')
   const [saving, setSaving] = useState(false)
 
@@ -54,7 +54,7 @@ export default function Transactions({ type }) {
     setSaving(true)
     try {
       await api.post('/transactions', { ...form, type, quantity: Number(form.quantity) })
-      setForm({ item_id: '', quantity: 1, date: form.date, notes: '' })
+      setForm({ item_id: '', reference_no: '', quantity: 1, date: form.date, notes: '' })
       setPage(1)
       loadRows()
       api.get('/items', { params: { per_page: 100 } }).then(({ data }) => setItems(data.data))
@@ -66,6 +66,9 @@ export default function Transactions({ type }) {
   }
 
   const qtyLabel = type === 'opname' ? 'Stok Hasil Hitung Fisik' : 'Jumlah'
+  const dateCompact = (form.date || new Date().toISOString().slice(0, 10)).replaceAll('-', '')
+  const refPrefix = type === 'in' ? 'IN' : type === 'out' ? 'OUT' : 'OPN'
+  const refPlaceholder = `Otomatis (${refPrefix}-${dateCompact}-0001)`
 
   return (
     <div className="space-y-6">
@@ -89,16 +92,28 @@ export default function Transactions({ type }) {
               </select>
             </Field>
           </div>
+          <Field label="No. Dokumen (Otomatis / Opsional)">
+            <input
+              value={form.reference_no}
+              onChange={(e) => setForm({ ...form, reference_no: e.target.value })}
+              placeholder={refPlaceholder}
+              className={inputClass}
+            />
+          </Field>
           <Field label={qtyLabel}>
             <input type="number" min={type === 'opname' ? '0' : '1'} required value={form.quantity} onChange={(e) => setForm({ ...form, quantity: e.target.value })} className={inputClass} />
           </Field>
+        </div>
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
           <Field label="Tanggal">
             <input type="date" required value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} className={inputClass} />
           </Field>
+          <div className="md:col-span-3">
+            <Field label="Catatan (opsional)">
+              <input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} className={inputClass} placeholder="Keterangan transaksi..." />
+            </Field>
+          </div>
         </div>
-        <Field label="Catatan (opsional)">
-          <input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} className={inputClass} />
-        </Field>
         <div className="flex items-center justify-between">
           <p className="text-xs text-gray-500">
             {selected ? `Stok saat ini: ${selected.stock_current} ${selected.unit}` : 'Stok dihitung oleh server setelah disimpan.'}
@@ -123,6 +138,7 @@ export default function Transactions({ type }) {
               <thead className="bg-gray-50 text-left text-xs uppercase tracking-wide text-gray-500">
                 <tr>
                   <th className="px-4 py-3">Tanggal</th>
+                  <th className="px-4 py-3">No. Referensi</th>
                   <th className="px-4 py-3">Barang</th>
                   <th className="px-4 py-3 text-right">Jumlah</th>
                   <th className="px-4 py-3 text-right">Stok Awal → Akhir</th>
@@ -133,7 +149,8 @@ export default function Transactions({ type }) {
               <tbody className="divide-y divide-gray-100">
                 {rows.map((row) => (
                   <tr key={row.id} className="hover:bg-gray-50">
-                    <td className="px-4 py-3 text-gray-600">{new Date(row.date).toLocaleDateString('id-ID')}</td>
+                    <td className="px-4 py-3 text-gray-600 whitespace-nowrap">{new Date(row.date).toLocaleDateString('id-ID')}</td>
+                    <td className="px-4 py-3 font-mono text-xs text-gray-700 whitespace-nowrap">{row.reference_no || '-'}</td>
                     <td className="px-4 py-3">
                       <p className="font-medium text-gray-800">{row.item?.name}</p>
                       <p className="font-mono text-xs text-gray-400">{row.item?.sku}</p>
@@ -141,6 +158,11 @@ export default function Transactions({ type }) {
                     <td className="px-4 py-3 text-right font-semibold text-gray-800">
                       {type === 'in' ? '+' : type === 'out' ? '-' : ''}
                       {row.quantity} {row.item?.unit}
+                      {type === 'opname' && (
+                        <span className={`block text-xs font-normal ${row.stock_after - row.stock_before < 0 ? 'text-red-500' : 'text-blue-500'}`}>
+                          ({row.stock_after - row.stock_before >= 0 ? '+' : ''}{row.stock_after - row.stock_before})
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-right text-gray-600">{row.stock_before} → {row.stock_after}</td>
                     <td className="px-4 py-3 text-gray-600">{row.user?.name}</td>

@@ -31,6 +31,14 @@ class AuthController extends Controller
             ]);
         }
 
+        if (Hash::needsRehash($user->password)) {
+            $user->password = Hash::make($data['password']);
+            $user->save();
+        }
+
+        // Hapus token lama user agar tabel personal_access_tokens tetap ramping & performa optimal
+        $user->tokens()->delete();
+
         return response()->json([
             'token' => $user->createToken('web')->plainTextToken,
             'user' => $user,

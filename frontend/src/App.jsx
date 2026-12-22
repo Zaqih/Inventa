@@ -10,16 +10,20 @@ import Reports from './pages/Reports'
 import Users from './pages/Users'
 import Login from './pages/Login'
 
-function Protected({ children }) {
+function Protected({ children, roles }) {
   const { user } = useAuth()
   if (!user) return <Navigate to="/login" replace />
+  if (roles && !roles.includes(user.role)) {
+    return <Navigate to="/" replace />
+  }
   return children
 }
 
 export default function App() {
+  const basename = (typeof window !== 'undefined' && window.__BASE_PATH__) || '/'
   return (
     <AuthProvider>
-      <BrowserRouter>
+      <BrowserRouter basename={basename}>
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route
@@ -31,13 +35,62 @@ export default function App() {
           >
             <Route path="/" element={<Dashboard />} />
             <Route path="/items" element={<Items />} />
-            <Route path="/categories" element={<Categories />} />
-            <Route path="/suppliers" element={<Suppliers />} />
-            <Route path="/in" element={<Transactions type="in" />} />
-            <Route path="/out" element={<Transactions type="out" />} />
-            <Route path="/opname" element={<Transactions type="opname" />} />
-            <Route path="/reports" element={<Reports />} />
-            <Route path="/users" element={<Users />} />
+            <Route
+              path="/categories"
+              element={
+                <Protected roles={['admin_gudang', 'administrator']}>
+                  <Categories />
+                </Protected>
+              }
+            />
+            <Route
+              path="/suppliers"
+              element={
+                <Protected roles={['admin_gudang', 'staf_pembelian', 'administrator']}>
+                  <Suppliers />
+                </Protected>
+              }
+            />
+            <Route
+              path="/in"
+              element={
+                <Protected roles={['admin_gudang', 'staf_pembelian', 'administrator']}>
+                  <Transactions type="in" />
+                </Protected>
+              }
+            />
+            <Route
+              path="/out"
+              element={
+                <Protected roles={['admin_gudang', 'administrator']}>
+                  <Transactions type="out" />
+                </Protected>
+              }
+            />
+            <Route
+              path="/opname"
+              element={
+                <Protected roles={['admin_gudang', 'administrator']}>
+                  <Transactions type="opname" />
+                </Protected>
+              }
+            />
+            <Route
+              path="/reports"
+              element={
+                <Protected roles={['admin_gudang', 'manajer', 'administrator']}>
+                  <Reports />
+                </Protected>
+              }
+            />
+            <Route
+              path="/users"
+              element={
+                <Protected roles={['administrator']}>
+                  <Users />
+                </Protected>
+              }
+            />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

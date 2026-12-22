@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Pencil, Plus, Trash2 } from 'lucide-react'
 import api, { apiError } from '../api'
-import { EmptyState, ErrorBox, Field, Modal, Pagination, Spinner, StockBadge, inputClass } from '../components/ui'
+import { ConfirmModal, EmptyState, ErrorBox, Field, Modal, Pagination, Spinner, StockBadge, inputClass } from '../components/ui'
 
 const emptyForm = { name: '', sku: '', unit: 'pcs', category_id: '', supplier_id: '', stock_current: 0, stock_min: 0 }
 
@@ -15,10 +15,11 @@ export default function Items() {
   const [lowOnly, setLowOnly] = useState(false)
   const [categories, setCategories] = useState([])
   const [suppliers, setSuppliers] = useState([])
-  const [editing, setEditing] = useState(null)
+  const [editing, setEditing] = useState(undefined)
   const [form, setForm] = useState(emptyForm)
   const [formError, setFormError] = useState('')
   const [saving, setSaving] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(null)
 
   const load = useCallback(() => {
     setLoading(true)
@@ -74,6 +75,9 @@ export default function Items() {
       stock_min: Number(form.stock_min) || 0,
       stock_current: Number(form.stock_current) || 0,
     }
+
+    if (!payload.sku) delete payload.sku
+
     try {
       if (editing) {
         await api.put(`/items/${editing.id}`, payload)
@@ -90,12 +94,17 @@ export default function Items() {
   }
 
   const remove = async (item) => {
-    if (!confirm(`Hapus barang "${item.name}"?`)) return
+    setConfirmDelete(item)
+  }
+
+  const confirmRemove = async () => {
     try {
-      await api.delete(`/items/${item.id}`)
+      await api.delete(`/items/${confirmDelete.id}`)
       load()
     } catch (err) {
       alert(apiError(err))
+    } finally {
+      setConfirmDelete(null)
     }
   }
 
@@ -103,7 +112,7 @@ export default function Items() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-gray-800">Data Barang</h1>
-        <button onClick={openCreate} className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">
+        <button onClick={openCreate} className="flex items-center gap-2 rounded-lg bg-teal-600 px-4 py-2 text-sm font-medium text-white hover:bg-teal-700 transition shadow-lg shadow-teal-600/20">
           <Plus className="h-4 w-4" /> Tambah Barang
         </button>
       </div>
@@ -116,55 +125,55 @@ export default function Items() {
             setPage(1)
           }}
           placeholder="Cari nama atau SKU..."
-          className="w-full max-w-xs rounded-lg border border-gray-300 px-3 py-2 text-sm"
+          className="w-full max-w-xs rounded-2xl border border-gray-200 px-4 py-2.5 text-sm focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-100 transition shadow-sm"
         />
-        <label className="flex items-center gap-2 text-sm text-gray-600">
-          <input type="checkbox" checked={lowOnly} onChange={(e) => { setLowOnly(e.target.checked); setPage(1) }} />
+        <label className="flex items-center gap-2 text-sm font-semibold text-gray-600 cursor-pointer select-none">
+          <input type="checkbox" className="w-4 h-4 rounded border-gray-300 text-teal-600 focus:ring-teal-500" checked={lowOnly} onChange={(e) => { setLowOnly(e.target.checked); setPage(1) }} />
           Hanya stok menipis
         </label>
       </div>
 
       {error && <ErrorBox message={error} onRetry={load} />}
 
-      <div className="overflow-hidden rounded-lg border border-gray-100 bg-white shadow-sm">
+      <div className="overflow-hidden rounded-3xl border border-gray-100 bg-white shadow-sm">
         {loading ? (
           <Spinner />
         ) : rows.length === 0 ? (
           <EmptyState message="Tidak ada barang yang cocok." />
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200 text-sm">
-              <thead className="bg-gray-50 text-left text-xs uppercase tracking-wide text-gray-500">
+            <table className="min-w-full divide-y divide-gray-100 text-sm">
+              <thead className="bg-gray-50/50 text-left text-[10px] font-black uppercase tracking-[0.1em] text-gray-400">
                 <tr>
-                  <th className="px-4 py-3">SKU</th>
-                  <th className="px-4 py-3">Nama</th>
-                  <th className="px-4 py-3">Kategori</th>
-                  <th className="px-4 py-3">Pemasok</th>
-                  <th className="px-4 py-3 text-right">Stok</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3 text-right">Aksi</th>
+                  <th className="px-6 py-4">SKU</th>
+                  <th className="px-6 py-4">Nama</th>
+                  <th className="px-6 py-4">Kategori</th>
+                  <th className="px-6 py-4">Pemasok</th>
+                  <th className="px-6 py-4 text-right">Stok</th>
+                  <th className="px-6 py-4">Status</th>
+                  <th className="px-6 py-4 text-right">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {rows.map((item) => (
-                  <tr key={item.id} className="hover:bg-gray-50">
-                    <td className="px-4 py-3 font-mono text-xs text-gray-500">{item.sku}</td>
-                    <td className="px-4 py-3 font-medium text-gray-800">{item.name}</td>
-                    <td className="px-4 py-3 text-gray-600">{item.category?.name || '-'}</td>
-                    <td className="px-4 py-3 text-gray-600">{item.supplier?.name || '-'}</td>
-                    <td className="px-4 py-3 text-right">
-                      <span className={item.stock_current <= item.stock_min ? 'font-semibold text-red-600' : 'text-gray-800'}>
+                  <tr key={item.id} className="hover:bg-teal-50/30 transition-colors">
+                    <td className="px-6 py-4 font-mono text-xs text-gray-500">{item.sku}</td>
+                    <td className="px-6 py-4 font-bold text-gray-800 tracking-tight">{item.name}</td>
+                    <td className="px-6 py-4 text-gray-600 font-medium">{item.category?.name || '-'}</td>
+                    <td className="px-6 py-4 text-gray-600 font-medium">{item.supplier?.name || '-'}</td>
+                    <td className="px-6 py-4 text-right">
+                      <span className={`font-bold ${item.stock_current <= item.stock_min ? 'text-rose-600' : 'text-teal-700'}`}>
                         {item.stock_current} {item.unit}
                       </span>
-                      <span className="ml-1 text-xs text-gray-400">/ min {item.stock_min}</span>
+                      <span className="ml-1 text-[10px] font-bold text-gray-400 uppercase">/ min {item.stock_min}</span>
                     </td>
-                    <td className="px-4 py-3"><StockBadge item={item} /></td>
-                    <td className="px-4 py-3">
+                    <td className="px-6 py-4"><StockBadge item={item} /></td>
+                    <td className="px-6 py-4 text-right">
                       <div className="flex justify-end gap-2">
-                        <button onClick={() => openEdit(item)} className="rounded p-1 text-blue-600 hover:bg-blue-50" aria-label="Ubah">
+                        <button onClick={() => openEdit(item)} className="rounded-full w-8 h-8 flex items-center justify-center text-teal-600 hover:bg-teal-50 transition" aria-label="Ubah">
                           <Pencil className="h-4 w-4" />
                         </button>
-                        <button onClick={() => remove(item)} className="rounded p-1 text-red-600 hover:bg-red-50" aria-label="Hapus">
+                        <button onClick={() => remove(item)} className="rounded-full w-8 h-8 flex items-center justify-center text-rose-600 hover:bg-rose-50 transition" aria-label="Hapus">
                           <Trash2 className="h-4 w-4" />
                         </button>
                       </div>
@@ -180,17 +189,17 @@ export default function Items() {
 
       {editing !== undefined && (
         <Modal title={editing ? 'Ubah Barang' : 'Tambah Barang'} onClose={() => setEditing(undefined)}>
-          <form onSubmit={save} className="space-y-3">
-            {formError && <div className="rounded bg-red-50 p-2 text-sm text-red-700">{formError}</div>}
+          <form onSubmit={save} className="space-y-4">
+            {formError && <ErrorBox message={formError} />}
             <Field label="Nama Barang">
-              <input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={inputClass} />
+              <input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={inputClass} placeholder="Contoh: Palu Kambing" />
             </Field>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="SKU">
-                <input required value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} className={inputClass} />
+              <Field label="SKU (Opsional)">
+                <input value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} placeholder="Otomatis" className={inputClass} />
               </Field>
               <Field label="Satuan">
-                <input required value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })} className={inputClass} />
+                <input required value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })} className={inputClass} placeholder="pcs / kg / unit" />
               </Field>
             </div>
             <div className="grid grid-cols-2 gap-3">
@@ -215,15 +224,24 @@ export default function Items() {
                 <input type="number" min="0" value={form.stock_min} onChange={(e) => setForm({ ...form, stock_min: e.target.value })} className={inputClass} />
               </Field>
             </div>
-            {editing && <p className="text-xs text-gray-500">Stok hanya berubah lewat transaksi atau stock opname.</p>}
-            <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setEditing(undefined)} className="rounded-lg border border-gray-300 px-4 py-2 text-sm">Batal</button>
-              <button type="submit" disabled={saving} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-60">
-                {saving ? 'Menyimpan...' : 'Simpan'}
+            {editing && <p className="text-[10px] font-bold text-gray-400 uppercase italic">Stok hanya dapat diubah melalui menu transaksi atau opname.</p>}
+            <div className="flex justify-end gap-3 pt-2">
+              <button type="button" onClick={() => setEditing(undefined)} className="rounded-2xl border border-gray-200 px-6 py-2.5 text-sm font-bold text-gray-600 hover:bg-gray-50 transition">Batal</button>
+              <button type="submit" disabled={saving} className="rounded-2xl bg-teal-600 px-6 py-2.5 text-sm font-black text-white uppercase tracking-tight shadow-lg shadow-teal-600/20 hover:bg-teal-700 transition disabled:opacity-60">
+                {saving ? 'Proses...' : 'Simpan'}
               </button>
             </div>
           </form>
         </Modal>
+      )}
+
+      {confirmDelete && (
+        <ConfirmModal
+          title="Hapus Barang"
+          message={`Anda yakin ingin menghapus barang "${confirmDelete.name}"? Data yang sudah dihapus tidak dapat dikembalikan.`}
+          onConfirm={confirmRemove}
+          onClose={() => setConfirmDelete(null)}
+        />
       )}
     </div>
   )
